@@ -20,6 +20,8 @@ ITERATION = "Простая итерация"
 NEWTON = "Ньютон"
 MODIFIED = "Модифицированный Ньютон"
 CASES = ("IV.12.3 в", "IV.12.3 д", "IV.12.4 а", "IV.12.6 г")
+BRACKETS_V = ((-6, -5), (-1, 0), (2, 3))
+BRACKET_D = (0, 1)
 STYLES = {
     BISECTION: ("#28598a", "o", "--"),
     ITERATION: ("#985408", "s", "-"),
@@ -118,9 +120,9 @@ def solve_by_substitution(function, y_of_x, bracket):
 def solve_examples():
     return {
         CASES[0]: solve_equation(
-            equation_v, derivative_v, lambda x: 1 + np.sqrt(1 + 2.0**(-x)), (2, 3),
+            equation_v, derivative_v, lambda x: 1 + np.sqrt(1 + 2.0**(-x)), BRACKETS_V[-1],
         ),
-        CASES[1]: solve_equation(equation_d, derivative_d, lambda x: -np.arctan(x - 1) / 2, (0, 1)),
+        CASES[1]: solve_equation(equation_d, derivative_d, lambda x: -np.arctan(x - 1) / 2, BRACKET_D),
         CASES[2]: {
             BISECTION: solve_by_substitution(system_a, y_a, (0.5, 1.5)),
             **solve_system(system_a, jacobian_a, map_a, [1.0, -0.5]),
@@ -177,7 +179,7 @@ def plot_intersections(directory, results):
     figure, axes = plt.subplots(1, 2, figsize=(8.3, 3.15), layout="constrained")
     domains = (
         (CASES[2], system_a, (0.36, 1.59), (-2.25, 0.1), (8, 8)),
-        (CASES[3], system_g, (-0.23, 1.96), (-2.4, 0.03), (-82, 8)),
+        (CASES[3], system_g, (-0.23, 1.96), (-2.4, 0.03), (-108, 8)),
     )
     for axis, (case, function, x_bounds, y_bounds, offset) in zip(axes, domains):
         x, y = np.meshgrid(np.linspace(*x_bounds, 300), np.linspace(*y_bounds, 300))
@@ -186,7 +188,7 @@ def plot_intersections(directory, results):
         axis.contour(x, y, second, levels=[0], colors=["#985408"], linestyles=["--"], linewidths=[1.65])
         root_x, root_y = results[case][NEWTON].value
         axis.scatter(root_x, root_y, c="#222222", s=27, zorder=4)
-        axis.annotate(f"({root_x:.4f}, {root_y:.4f})", (root_x, root_y), xytext=offset, textcoords="offset points", fontsize=9)
+        axis.annotate(f"({root_x:.6f}, {root_y:.6f})", (root_x, root_y), xytext=offset, textcoords="offset points", fontsize=9)
         axis.set(xlim=x_bounds, ylim=y_bounds, title=case, xlabel="$x$", ylabel="$y$")
         axis.grid(alpha=0.22)
 
@@ -204,14 +206,17 @@ def plot_intersections(directory, results):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("results_lab3"))
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update({"font.size": 10.5})
 
     results = solve_examples()
-    for left, right in [(-6, -5), (-1, 0), (2, 3)]:
-        print(f"IV.12.3 в  [{left}, {right}]  f(a)={equation_v(left):+.5f}  f(b)={equation_v(right):+.5f}")
+    for case, f, brackets in ((CASES[0], equation_v, BRACKETS_V),
+                              (CASES[1], equation_d, (BRACKET_D,))):
+        for a, b in brackets:
+            print(f"{case}  [{a}, {b}]  f(a)={f(a):+.5f}  f(b)={f(b):+.5f}")
+    print(f"{'Задача':10s} {'Метод':27s} {'Координаты':29s}  k    Невязка")
     for case, methods in results.items():
         for method, result in methods.items():
             values = ", ".join(f"{value:.11f}" for value in result.value)
